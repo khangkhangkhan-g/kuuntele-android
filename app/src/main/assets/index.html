@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kuuntele numbers</title>
+<meta name="claude:search" content="A Finnish listening drill for numbers, clock times and prices. The phone reads a random number, time or price aloud in Finnish and you type the digits you heard, then see the written Finnish form. A single-screen practice app with a large blue listen button, a slow-speed toggle, a streak counter and a short first-run tutorial, similar to a dictation or flashcard trainer.">
+<meta name="theme-color" content="#0b47c2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1220);--ink:light-dark(#0f1a2e,#eef2f8);--mute:light-dark(#5a6478,#9aa6bd);--line:light-dark(#dfe4ec,#253049);--blue:light-dark(#0b47c2,#1b4fb8);--deep:light-dark(#08327f,#0f2f73);--red:light-dark(#c8243c,#ff6b7d);--panel:light-dark(#f3f6fb,#141c2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{width:100%;max-width:560px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:max(10px,env(safe-area-inset-top,0px));border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:12px;min-height:52px}
+.top h1{font:800 22px/1 Archivo,sans-serif;margin:0;letter-spacing:-.01em}
+.top small{display:block;font:500 13px/1.2 Inter,sans-serif;color:var(--mute);margin-top:3px}
+.score{margin-left:auto;display:flex;gap:14px;font-variant-numeric:tabular-nums;text-align:center}
+.score b{display:block;font:800 18px/1.1 Archivo,sans-serif;white-space:nowrap}
+.score span{font-size:13px;color:var(--mute)}
+.help{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);font-weight:600;font-size:18px;flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--panel);border-radius:12px;padding:4px;margin-block:6px 8px}
+.seg button{min-height:44px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.lv{display:flex;gap:6px;padding-bottom:10px;align-items:center;font-size:14px;color:var(--mute)}
+.lv[hidden]{display:none}
+.lv button{min-height:36px;padding-inline:12px;border-radius:18px;border:1.5px solid var(--line);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>Kuuntele</h1><small>Finnish listening</small></div>
+      <div class="score" aria-live="polite"><div><b id="sc">0 of 0</b><span>correct</span></div><div><b id="st">0</b><span>streak</span></div><div><b id="bs">0</b><span>best</span></div></div>
+      <button class="help" id="help" aria-label="How it works">?</button>
+    </div>
+    <div class="seg" role="group" aria-label="What to practise">
+      <button id="m-num" data-m="num" aria-pressed="true">Numbers</button>
+      <button id="m-time" data-m="time" aria-pressed="false">Times</button>
+      <button id="m-price" data-m="price" aria-pressed="false">Prices</button>
+    </div>
+    <div class="lv" id="lv" role="group" aria-label="Number range">
+      <span>Up to</span>
+      <button id="l0" data-l="0" aria-pressed="false">20</button>
+      <button id="l1" data-l="1" aria-pressed="true">100</button>
+      <button id="l2" data-l="2" aria-pressed="false">1 000</button>
+      <button id="l3" data-l="3" aria-pressed="false">10 000</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main{background:var(--blue);color:#fff;display:grid;place-items:center;padding:16px;position:relative;overflow:hidden}
+main::before{content:"";position:absolute;inset:auto -20% -55% -20%;height:90%;background:var(--deep);border-radius:50% 50% 0 0}
+.stage{position:relative;display:grid;justify-items:center;gap:14px;text-align:center}
+.play{width:clamp(112px,34vw,150px);aspect-ratio:1;border-radius:50%;background:#fff;color:var(--blue);display:grid;place-items:center;box-shadow:0 10px 0 rgb(0 0 0/.18);transition:transform .12s}
+.play:active{transform:translateY(4px);box-shadow:0 6px 0 rgb(0 0 0/.18)}
+.play svg{width:42%;height:42%;margin-left:8%}
+.play.on{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 10px 0 rgb(0 0 0/.18),0 0 0 14px rgb(255 255 255/.18)}}
+.hint{font-weight:500;font-size:16px;min-height:24px;opacity:.92}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tools button{min-height:44px;padding-inline:16px;border-radius:22px;border:1.5px solid rgb(255 255 255/.55);color:#fff;font-weight:600;font-size:15px}
+.tools button[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
+.warn{position:relative;max-width:360px;background:rgb(0 0 0/.25);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;text-align:left}
+.warn[hidden]{display:none}
+</style>
+<main>
+  <div class="stage">
+    <button class="play" id="play" aria-label="Listen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4c0 .8.9 1.3 1.6.9l13-8.2c.6-.4.6-1.3 0-1.7l-13-8.2C6.9 2.5 6 3 6 3.8z" fill="currentColor"/></svg>
+    </button>
+    <div class="hint" id="hint">Tap to listen</div>
+    <div class="tools">
+      <button id="slow" aria-pressed="false">Slower 0.7×</button>
+      <button id="reveal">Show answer</button>
+    </div>
+    <div class="warn" id="novoice" hidden><b>No Finnish voice found.</b> On Android: Settings → Text-to-speech output → Google → Install voice data → Suomi. Then reopen this page.</div>
+  </div>
+</main>
+
+<style>
+footer{padding-bottom:max(14px,env(safe-area-inset-bottom,0px));background:var(--bg)}
+.fb{padding-top:14px;min-height:92px}
+.fb .big{font:800 34px/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.fb .tag{font:600 14px/1 Inter,sans-serif;padding:6px 10px;border-radius:14px;background:var(--blue);color:#fff}
+.fb.bad .tag{background:var(--red)}
+.fb .fi{font-style:italic;color:var(--ink);margin-top:4px;overflow-wrap:anywhere}
+.fb .you{font-size:14px;color:var(--mute)}
+.fb .idle{color:var(--mute);padding-top:8px}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:10px 4px}
+#ans{height:56px;border-radius:14px;border:2px solid var(--line);background:var(--panel);padding-inline:16px;font:700 24px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;width:100%}
+#ans:focus{border-color:var(--blue);outline:none}
+#go{height:56px;padding-inline:24px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px}
+</style>
+<footer>
+  <div class="wrap">
+    <div class="fb" id="fb" aria-live="polite"><div class="idle">Type the digits you hear, for example 253.</div></div>
+    <form id="f" autocomplete="off">
+      <input id="ans" inputmode="numeric" enterkeyhint="go" placeholder="253" aria-label="Your answer">
+      <button id="go" type="submit">Check</button>
+    </form>
+  </div>
+</footer>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(6 14 32/.55);display:grid;align-items:end;justify-items:center;z-index:5}
+.ov[hidden]{display:none}
+.card{width:100%;max-width:560px;background:var(--bg);border-radius:20px 20px 0 0;padding:22px max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-bottom,0px))}
+.card .n{font-size:14px;color:var(--mute);font-weight:600}
+.card h2{font:800 28px/1.1 Archivo,sans-serif;margin:6px 0 8px}
+.card p{margin:0 0 18px;font-size:17px}
+.dots{display:flex;gap:6px;margin-bottom:16px}
+.dots i{width:24px;height:4px;border-radius:2px;background:var(--line)}
+.dots i.on{background:var(--blue)}
+.row{display:flex;gap:10px}
+.row button{min-height:50px;border-radius:14px;font-weight:600;font-size:16px;padding-inline:18px}
+#tskip{color:var(--mute)}
+#tnext{margin-left:auto;background:var(--blue);color:#fff;min-width:120px}
+</style>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="th">
+  <div class="card">
+    <div class="dots" id="dots"></div>
+    <div class="n" id="tn"></div>
+    <h2 id="th"></h2>
+    <p id="tp"></p>
+    <div class="row"><button id="tskip">Skip</button><button id="tnext">Next</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ONES = ['nolla','yksi','kaksi','kolme','neljä','viisi','kuusi','seitsemän','kahdeksan','yhdeksän'];
+const fi = n => {
+  if (n < 10) return ONES[n];
+  if (n === 10) return 'kymmenen';
+  if (n < 20) return ONES[n - 10] + 'toista';
+  if (n < 100) { const t = Math.floor(n / 10), r = n % 10; return ONES[t] + 'kymmentä' + (r ? ONES[r] : ''); }
+  if (n < 1000) { const h = Math.floor(n / 100), r = n % 100; return (h === 1 ? 'sata' : ONES[h] + 'sataa') + (r ? fi(r) : ''); }
+  const k = Math.floor(n / 1000), r = n % 1000; return (k === 1 ? 'tuhat' : fi(k) + 'tuhatta') + (r ? fi(r) : '');
+};
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pad = n => String(n).padStart(2, '0');
+const group = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const LEVELS = [20, 100, 1000, 10000];
+
+const MODES = {
+  num: { ph: '253', im: 'numeric', idle: 'Type the digits you hear, for example 253.',
+    gen() {
+      const max = LEVELS[S.level], min = S.level && Math.random() < .75 ? LEVELS[S.level - 1] + 1 : 0;
+      const n = rnd(min, max), w = fi(n);
+      return { say: w, show: group(n), words: w, ok: v => v.replace(/\D/g, '') === String(n) && /\d/.test(v) };
+    } },
+  time: { ph: '14:30', im: 'numeric', idle: 'Type the time in 24-hour form, for example 14:30.',
+    gen() {
+      const h = rnd(0, 23), m = Math.random() < .6 ? rnd(0, 11) * 5 : rnd(0, 59);
+      const w = 'kello on ' + (m === 0 ? 'tasan ' + fi(h) : fi(h) + ' ' + (m < 10 ? 'nolla ' : '') + fi(m));
+      return { say: w, show: h + '.' + pad(m), words: w,
+        ok: v => { const d = v.replace(/\D/g, ''); return d.length >= 3 && +d.slice(0, -2) === h && +d.slice(-2) === m; } };
+    } },
+  price: { ph: '3,50', im: 'decimal', idle: 'Type the price with a comma, for example 3,50.',
+    gen() {
+      let e = rnd(0, 49), c = Math.random() < .7 ? rnd(0, 19) * 5 : rnd(0, 99);
+      if (!e && !c) e = 1;
+      const pe = e ? (e === 1 ? 'yksi euro' : fi(e) + ' euroa') : '';
+      const pc = c ? (c === 1 ? 'yksi sentti' : fi(c) + ' senttiä') : '';
+      const w = [pe, pc].filter(Boolean).join(' ');
+      return { say: w, show: e + ',' + pad(c) + ' €', words: w,
+        ok: v => { const x = parseFloat(v.replace(/[^\d,.]/g, '').replace(',', '.')); return Number.isFinite(x) && Math.round(x * 100) === e * 100 + c; } };
+    } }
+};
+
+let S = { mode: 'num', level: 1, slow: false, score: 0, total: 0, streak: 0, best: 0, toured: false };
+try { Object.assign(S, JSON.parse(localStorage.getItem('kuuntele-v1') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('kuuntele-v1', JSON.stringify({ mode: S.mode, level: S.level, slow: S.slow, best: S.best, toured: S.toured })); } catch (e) {} };
+
+let cur = null, done = false, voice = null;
+const synth = window.speechSynthesis;
+
+const A = window.AndroidTTS;
+window.__ttsReady = ok => { $('novoice').hidden = !!ok; };
+const pickVoice = () => {
+  if (A) { try { if (A.isReady()) $('novoice').hidden = A.hasFinnish(); } catch (e) {} return; }
+  if (!synth) return;
+  const vs = synth.getVoices();
+  voice = vs.find(v => /^fi(-|_|$)/i.test(v.lang)) || null;
+  if (vs.length) $('novoice').hidden = !!voice;
+};
+if (A) pickVoice();
+else if (synth) { synth.onvoiceschanged = pickVoice; pickVoice(); setTimeout(pickVoice, 1200); }
+else { $('novoice').hidden = false; $('novoice').innerHTML = '<b>This browser cannot speak.</b> Open the page in Chrome on your phone.'; }
+
+const onStart = () => { $('play').classList.add('on'); $('hint').textContent = 'Listening…'; };
+const onEnd = () => { $('play').classList.remove('on'); $('hint').textContent = done ? 'Tap to hear it again' : 'Tap to replay'; };
+window.__ttsStart = onStart; window.__ttsEnd = onEnd;
+const speak = () => {
+  if (!cur) return;
+  if (A) { A.speak(cur.say, S.slow ? .7 : 1); if (!done) $('ans').focus({ preventScroll: true }); return; }
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(cur.say);
+  u.lang = 'fi-FI'; if (voice) u.voice = voice;
+  u.rate = S.slow ? .65 : .95;
+  u.onstart = onStart;
+  u.onend = u.onerror = onEnd;
+  synth.speak(u);
+  if (!done) $('ans').focus({ preventScroll: true });
+};
+
+const hud = () => {
+  $('sc').textContent = S.score + ' of ' + S.total;
+  $('st').textContent = S.streak; $('bs').textContent = S.best;
+  for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === S.mode);
+  for (const b of document.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', +b.dataset.l === S.level);
+  $('lv').hidden = S.mode !== 'num';
+  $('slow').setAttribute('aria-pressed', S.slow);
+};
+
+const round = (andSpeak) => {
+  const M = MODES[S.mode];
+  cur = M.gen(); done = false;
+  const a = $('ans'); a.value = ''; a.placeholder = M.ph; a.inputMode = M.im; a.disabled = false;
+  $('go').textContent = 'Check';
+  $('fb').className = 'fb';
+  $('fb').innerHTML = '<div class="idle"></div>'; $('fb').firstChild.textContent = M.idle;
+  $('hint').textContent = 'Tap to listen';
+  if (andSpeak) speak();
+};
+
+const show = (good, typed) => {
+  done = true; S.total++;
+  if (good) { S.score++; S.streak++; S.best = Math.max(S.best, S.streak); } else S.streak = 0;
+  const fb = $('fb'); fb.className = 'fb' + (good ? '' : ' bad'); fb.innerHTML = '';
+  const big = document.createElement('div'); big.className = 'big';
+  const v = document.createElement('span'); v.textContent = cur.show;
+  const t = document.createElement('span'); t.className = 'tag'; t.textContent = good ? 'Correct' : (typed ? 'Not quite' : 'Answer');
+  big.append(v, t); fb.append(big);
+  const w = document.createElement('div'); w.className = 'fi'; w.textContent = cur.words; fb.append(w);
+  if (!good && typed) { const y = document.createElement('div'); y.className = 'you'; y.textContent = 'You typed ' + typed; fb.append(y); }
+  $('ans').disabled = true; $('go').textContent = 'Next';
+  $('hint').textContent = 'Tap to hear it again';
+  save(); hud(); $('go').focus({ preventScroll: true });
+};
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  if (done) { round(true); $('ans').focus({ preventScroll: true }); return; }
+  const v = $('ans').value.trim();
+  if (!v) { $('ans').focus(); return; }
+  show(cur.ok(v), v);
+});
+$('play').addEventListener('click', speak);
+$('reveal').addEventListener('click', () => { if (!done) show(false, ''); });
+$('slow').addEventListener('click', () => { S.slow = !S.slow; save(); hud(); });
+for (const b of document.querySelectorAll('[data-m]')) b.addEventListener('click', () => { if (S.mode === b.dataset.m) return; S.mode = b.dataset.m; save(); hud(); round(false); });
+for (const b of document.querySelectorAll('[data-l]')) b.addEventListener('click', () => { S.level = +b.dataset.l; save(); hud(); round(false); });
+
+const TOUR = [
+  ['Listen', 'Tap the big button to hear a number, a time or a price in Finnish. Tap again to replay. Too fast? Turn on Slower.'],
+  ['Type what you heard', 'Use digits: 253, 14:30 or 3,50. Press Check or Enter. Pick Numbers, Times or Prices at the top.'],
+  ['See how it is written', 'Every answer shows the Finnish words, like kaksisataaviisikymmentäkolme. A miss resets your streak; your best streak is saved.']
+];
+let ti = 0;
+const tour = () => {
+  const [h, p] = TOUR[ti];
+  $('tn').textContent = 'Step ' + (ti + 1) + ' of ' + TOUR.length;
+  $('th').textContent = h; $('tp').textContent = p;
+  $('dots').innerHTML = TOUR.map((_, i) => '<i class="' + (i <= ti ? 'on' : '') + '"></i>').join('');
+  $('tnext').textContent = ti === TOUR.length - 1 ? 'Start' : 'Next';
+  $('ov').hidden = false; $('tnext').focus();
+};
+const endTour = () => { $('ov').hidden = true; S.toured = true; save(); };
+$('tnext').addEventListener('click', () => { if (ti < TOUR.length - 1) { ti++; tour(); } else endTour(); });
+$('tskip').addEventListener('click', endTour);
+$('help').addEventListener('click', () => { ti = 0; tour(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ov').hidden) endTour(); });
+
+const start = d => {
+  if (d && d.mode) Object.assign(S, d);
+  hud(); round(false);
+  if (!S.toured) tour();
+};
+window.claude?.hot?.snapshot?.(() => ({ mode: S.mode, level: S.level, slow: S.slow, score: S.score, total: S.total, streak: S.streak, best: S.best, toured: S.toured }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
